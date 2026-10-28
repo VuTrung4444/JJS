@@ -392,7 +392,7 @@ getgenv().UseB = false
 getgenv().UseG = false
 getgenv().UseT = false
 getgenv().UseY = false
-getgenv().SkillRange = getgenv().SkillRange or 50
+getgenv().SkillRange = getgenv().SkillRange or 30
 
 local SkillRemote = game:GetService("ReplicatedStorage")
     :WaitForChild("Remotes")
