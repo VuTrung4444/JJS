@@ -382,7 +382,6 @@ game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Serve
     end
 end
 
-
 getgenv().AutoSkill = false
 getgenv().UseZ = getgenv().UseZ or false
 getgenv().UseX = getgenv().UseX or false
@@ -400,8 +399,8 @@ local player = Players.LocalPlayer
 
 local RETRY_DELAY = 0.5     
 local MAX_TRY_TIME = 2
-local COOLDOWN_PING_GAP = 1.5
-local SKILL_GAP = 2
+local SKILL_GAP = 1.5
+local HALF_RATIO = 0.5   -- [THAY ĐỔI] cooldown còn lại <= 50% cooldown lớn nhất thì được gọi
 
 local SkillRemote
 do
@@ -482,6 +481,27 @@ local function IsSkillReady(entry)
     return not entry.label.Text:match("%(.-%)$")
 end
 
+-- [THAY ĐỔI] Lưu cooldown lớn nhất từng quét được cho mỗi skill
+local maxCd = {}
+
+-- [THAY ĐỔI] Đọc số cooldown hiện tại trên nhãn "(x.x)", đồng thời cập nhật giá trị lớn nhất
+local function GetCooldown(keyStr, entry)
+    if not entry or not entry.label then return nil end
+    local n = tonumber(entry.label.Text:match("%((%d+%.?%d*)%)%s*$"))
+    if n then
+        maxCd[keyStr] = math.max(maxCd[keyStr] or 0, n)
+    end
+    return n
+end
+
+-- [THAY ĐỔI] Skill đang cooldown nhưng đã qua 50% (cooldown còn lại <= 50% giá trị lớn nhất)
+local function IsHalfReady(keyStr, entry)
+    local cd = GetCooldown(keyStr, entry)
+    local mx = maxCd[keyStr]
+    if not cd or not mx or mx <= 0 then return false end
+    return cd <= mx * HALF_RATIO
+end
+
 -- Thứ tự cố định: Z X C V B G T Y
 local ORDER = { "Z", "X", "C", "V", "B", "G", "T", "Y" }
 
@@ -515,6 +535,7 @@ local function CastUntilCooldown(keyStr, skillName, runId)
         task.wait(RETRY_DELAY)
 
         local entry = GetSkillBarMap()[keyStr]
+        GetCooldown(keyStr, entry)   -- [THAY ĐỔI] ghi nhận cooldown ngay khi có
         if entry and not IsSkillReady(entry) then
             return true
         end
@@ -524,8 +545,6 @@ end
 
 getgenv().__AutoSkillRun = (getgenv().__AutoSkillRun or 0) + 1
 local runId = getgenv().__AutoSkillRun
-
-local lastPing = {}
 
 task.spawn(function()
     while getgenv().__AutoSkillRun == runId do
@@ -542,27 +561,27 @@ task.spawn(function()
             continue
         end
 
-        -- Một lượt quét: đi hết danh sách theo thứ tự, không quay lại giữa chừng
-        for _, keyStr in ipairs(keys) do
-            if not Running(runId) or not MobAlive() then break end
+        -- [THAY ĐỔI] Pha 1: skill sẵn sàng (Z -> Y). Pha 2: skill đã qua 50% cooldown (Z -> Y)
+        for phase = 1, 2 do
+            for _, keyStr in ipairs(keys) do
+                if not Running(runId) or not MobAlive() then break end
 
-            -- Đọc trạng thái mới đúng lúc đến lượt skill này
-            local entry = GetSkillBarMap()[keyStr]
+                -- Đọc trạng thái mới đúng lúc đến lượt skill này
+                local entry = GetSkillBarMap()[keyStr]
 
-            if entry and entry.skillName and entry.skillName ~= "" then
-                if IsSkillReady(entry) then
-                    -- Sẵn sàng: gửi đến khi thấy cooldown rồi mới sang skill kế tiếp
-                    -- [THAY ĐỔI] thấy cooldown thì chờ SKILL_GAP rồi mới sang skill kế tiếp
-                    if CastUntilCooldown(keyStr, entry.skillName, runId) then
-                        task.wait(SKILL_GAP)
+                if entry and entry.skillName and entry.skillName ~= "" then
+                    local eligible
+                    if phase == 1 then
+                        eligible = IsSkillReady(entry)
+                        if not eligible then GetCooldown(keyStr, entry) end -- ghi nhận cooldown
+                    else
+                        eligible = (not IsSkillReady(entry)) and IsHalfReady(keyStr, entry)
                     end
-                else
-                    -- Đang cooldown: gửi 1 lần rồi sang skill kế tiếp
-                    local now = tick()
-                    if not lastPing[keyStr] or now - lastPing[keyStr] >= COOLDOWN_PING_GAP then
-                        lastPing[keyStr] = now
-                        pcall(FireSkill, entry.skillName)
-                        task.wait(SKILL_GAP)
+
+                    if eligible then
+                        if CastUntilCooldown(keyStr, entry.skillName, runId) then
+                            task.wait(SKILL_GAP)
+                        end
                     end
                 end
             end
