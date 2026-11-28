@@ -364,16 +364,17 @@ Event:FireServer(
     "Divergent Fist"
 )
 
-local Event = game:GetService("ReplicatedStorage").Remotes.Server.Combat.Skill
-Event:FireServer(
-    "Demon Vessel: Switch"
-)
     for _, itemName in ipairs(itemsToEquip) do
         if inventory:FindFirstChild(itemName) then
             local args = {itemName}
             equipRemote:InvokeServer(unpack(args))
         end
     end
+
+local Event = game:GetService("ReplicatedStorage").Remotes.Server.Combat.Skill
+Event:FireServer(
+    "Demon Vessel: Switch"
+)
 end
 
 getgenv().AutoSkill = false
