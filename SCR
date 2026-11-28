@@ -359,21 +359,15 @@ local function CastSwitch()
         "Focus Gourd"
     }
 
-local args = {
-	"Divergent Fist"
-}
-game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Server"):WaitForChild("Combat"):WaitForChild("Skill"):FireServer(unpack(args))
+local Event = game:GetService("ReplicatedStorage").Remotes.Server.Combat.Skill
+Event:FireServer(
+    "Divergent Fist"
+)
 
-	local args = {
-		"Demon Vessel: Switch"
-	}
-	game:GetService("ReplicatedStorage")
-		:WaitForChild("Remotes")
-		:WaitForChild("Server")
-		:WaitForChild("Combat")
-		:WaitForChild("Skill")
-		:FireServer(unpack(args))
-
+local Event = game:GetService("ReplicatedStorage").Remotes.Server.Combat.Skill
+Event:FireServer(
+    "Demon Vessel: Switch"
+)
     for _, itemName in ipairs(itemsToEquip) do
         if inventory:FindFirstChild(itemName) then
             local args = {itemName}
@@ -399,8 +393,8 @@ local player = Players.LocalPlayer
 
 local RETRY_DELAY = 0.5     
 local MAX_TRY_TIME = 2
-local SKILL_GAP = 1.5
-local HALF_RATIO = 0.5   -- [THAY ĐỔI] cooldown còn lại <= 50% cooldown lớn nhất thì được gọi
+local SKILL_GAP = 2.5
+local HALF_RATIO = 0.5
 
 local SkillRemote
 do
