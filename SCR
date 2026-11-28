@@ -382,6 +382,7 @@ game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Serve
     end
 end
 
+
 getgenv().AutoSkill = false
 getgenv().UseZ = getgenv().UseZ or false
 getgenv().UseX = getgenv().UseX or false
@@ -397,9 +398,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 
-local RETRY_DELAY = 1.5     
+local RETRY_DELAY = 0.5     
 local MAX_TRY_TIME = 2
 local COOLDOWN_PING_GAP = 1.5
+local SKILL_GAP = 3
 
 local SkillRemote
 do
@@ -550,13 +552,17 @@ task.spawn(function()
             if entry and entry.skillName and entry.skillName ~= "" then
                 if IsSkillReady(entry) then
                     -- Sẵn sàng: gửi đến khi thấy cooldown rồi mới sang skill kế tiếp
-                    CastUntilCooldown(keyStr, entry.skillName, runId)
+                    -- [THAY ĐỔI] thấy cooldown thì chờ SKILL_GAP rồi mới sang skill kế tiếp
+                    if CastUntilCooldown(keyStr, entry.skillName, runId) then
+                        task.wait(SKILL_GAP)
+                    end
                 else
                     -- Đang cooldown: gửi 1 lần rồi sang skill kế tiếp
                     local now = tick()
                     if not lastPing[keyStr] or now - lastPing[keyStr] >= COOLDOWN_PING_GAP then
                         lastPing[keyStr] = now
                         pcall(FireSkill, entry.skillName)
+                        task.wait(SKILL_GAP)
                     end
                 end
             end
