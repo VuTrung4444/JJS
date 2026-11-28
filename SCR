@@ -401,7 +401,7 @@ local player = Players.LocalPlayer
 local RETRY_DELAY = 0.5     
 local MAX_TRY_TIME = 2
 local COOLDOWN_PING_GAP = 1.5
-local SKILL_GAP = 3
+local SKILL_GAP = 2
 
 local SkillRemote
 do
