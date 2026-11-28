@@ -391,7 +391,7 @@ getgenv().UseB = getgenv().UseB or false
 getgenv().UseG = getgenv().UseG or false
 getgenv().UseT = getgenv().UseT or false
 getgenv().UseY = getgenv().UseY or false
-getgenv().SkillRange = getgenv().SkillRange or 50
+getgenv().SkillRange = getgenv().SkillRange or 30
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -399,16 +399,16 @@ local player = Players.LocalPlayer
 
 local RETRY_DELAY = 0.5       
 local MAX_TRY_TIME = 3
-local COOLDOWN_PING_GAP = 1   
+local COOLDOWN_PING_GAP = 1.5
 
 local SkillRemote
 do
     local ok, result = pcall(function()
         return ReplicatedStorage
-            :WaitForChild("Remotes", 10)
-            :WaitForChild("Server", 10)
-            :WaitForChild("Combat", 10)
-            :WaitForChild("Skill", 10)
+            :WaitForChild("Remotes")
+            :WaitForChild("Server")
+            :WaitForChild("Combat")
+            :WaitForChild("Skill")
     end)
     SkillRemote = ok and result or nil
     if not SkillRemote then
