@@ -2845,6 +2845,7 @@ local function HoverOnMob()
 
         local iframes   = statuses and statuses:FindFirstChild("Iframes")
         local comboing  = statuses and statuses:FindFirstChild("Comboing")
+        local stun  = statuses and statuses:FindFirstChild("Stunned")
 
         local domain = statuses and statuses:FindFirstChild("InCutscene")
         local domainActive = domain and domain.Value and healthPercent < 80
@@ -2868,8 +2869,17 @@ local function HoverOnMob()
 
         end
 
-        local shouldLift = (iframes and iframes.Value)
-            or (comboing and comboing.Value)
+                -- Stunned: dừng ngay chuyển động Lifted, quay về hover trên mob
+        local isStunned = (stun and stun.Value) and true or false
+
+        if isStunned then
+            -- Xoá trạng thái lift/cooldown để hết stun không bị orbit "dư"
+            getgenv()._wasLifted = false
+            getgenv()._liftEndTime = nil
+        end
+
+        local shouldLift = not isStunned
+            and ((iframes and iframes.Value) or (comboing and comboing.Value))
 
         if shouldLift and not getgenv()._wasLifted then
             getgenv()._wasLifted = true
@@ -2879,7 +2889,8 @@ local function HoverOnMob()
             getgenv()._liftEndTime = tick() + 0.2
         end
 
-        local isCoolingDown = getgenv()._liftEndTime
+        local isCoolingDown = not isStunned
+            and getgenv()._liftEndTime
             and tick() < getgenv()._liftEndTime
 
         -- Chỉ khoá bay sau blackflash nếu Focus trong khoảng (0.8, 1.5)
@@ -2941,6 +2952,7 @@ AutoMission:AddToggle({
         end)
     end
 })
+
 
 
 
