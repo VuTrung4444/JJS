@@ -397,7 +397,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 
-local RETRY_DELAY = 0.5       
+local RETRY_DELAY = 1.5     
 local MAX_TRY_TIME = 2
 local COOLDOWN_PING_GAP = 1.5
 
