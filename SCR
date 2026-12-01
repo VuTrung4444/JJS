@@ -1441,7 +1441,7 @@ Ect:AddButton({
         local player = game:GetService("Players").LocalPlayer
         local levelValue = player:WaitForChild("ReplicatedData"):WaitForChild("level")
 
-        levelValue.Value = 480
+        levelValue.Value = 500
     end
 })
 
