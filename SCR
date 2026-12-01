@@ -2920,13 +2920,13 @@ end
 local function PressYTwice()
     task.spawn(function()
         local vim = game:GetService("VirtualInputManager")
-        for i = 1, 4 do
+        for i = 1, 3 do
             pcall(function()
                 vim:SendKeyEvent(true, Enum.KeyCode.Y, false, game)
                 task.wait(0.1)
                 vim:SendKeyEvent(false, Enum.KeyCode.Y, false, game)
             end)
-            if i < 4 then task.wait(0.2) end
+            if i < 3 then task.wait(0.2) end
         end
     end)
 end
@@ -2962,7 +2962,7 @@ local function HoverOnMob()
     getgenv()._wasLifted = false
     getgenv()._liftEndTime = nil
     getgenv()._liftDomain = false
-    local DOMAIN_MIN_DISABLE_TIME = 0.5
+    local DOMAIN_MIN_DISABLE_TIME = 2.5
     local domainDisableTime = nil
     local domainYSent = false
 
@@ -2983,6 +2983,7 @@ local function HoverOnMob()
 
             if not domainYSent then
                 domainYSent = true
+task.wait(0.3)
                 PressYTwice()
             end
 
