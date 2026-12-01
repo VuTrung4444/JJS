@@ -2983,7 +2983,6 @@ local function HoverOnMob()
 
             if not domainYSent then
                 domainYSent = true
-task.wait(0.3)
                 PressYTwice()
             end
 
