@@ -2962,7 +2962,7 @@ local function HoverOnMob()
     getgenv()._wasLifted = false
     getgenv()._liftEndTime = nil
     getgenv()._liftDomain = false
-    local DOMAIN_MIN_DISABLE_TIME = 10
+    local DOMAIN_MIN_DISABLE_TIME = 2
     local domainDisableTime = nil
     local domainYSent = false
 
