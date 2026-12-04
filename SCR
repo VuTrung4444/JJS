@@ -2962,7 +2962,7 @@ local function HoverOnMob()
     getgenv()._wasLifted = false
     getgenv()._liftEndTime = nil
     getgenv()._liftDomain = false
-    local DOMAIN_MIN_DISABLE_TIME = 2
+    local DOMAIN_MIN_DISABLE_TIME = 1.5
     local domainDisableTime = nil
     local domainYSent = false
 
@@ -3000,6 +3000,7 @@ local cutActive = cut and cut.Value
 
         elseif not cutActive and getgenv()._liftDomain then
                 getgenv()._liftDomain = false
+task.wait(2)
                 EnableHover(hrp)
                 bp = hrp:FindFirstChild("BodyPosition")
                 domainDisableTime = nil
