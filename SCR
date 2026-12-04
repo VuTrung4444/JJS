@@ -384,7 +384,7 @@ local DC_HOLD_TIME = 0.05
 local DC_CLICK_COOLDOWN = 0.5
 local DC_TOLERANCE_PX = 4
 
-local isDomainClashEnabled = false
+getgenv().DomainClashAuto = false   -- [THAY ĐỔI] thay cho local isDomainClashEnabled
 local dcRunId = 0
 
 local function dcSendClick()
@@ -414,7 +414,7 @@ local function dcMonitor(runId)
     local prevDiff = nil
     local waitUntil = nil
 
-    while isDomainClashEnabled and runId == dcRunId do
+    while getgenv().DomainClashAuto and runId == dcRunId do   -- [THAY ĐỔI]
         local slider = dcFindPath({ "Timing", "Frame", "Slider" })
         local crit = dcFindPath({ "Timing", "Frame", "Area", "Crit" })
 
@@ -451,13 +451,14 @@ AutoSkill:AddToggle({
     Name = "DomainClash Auto",
     Default = false,
     Callback = function(state)
-        isDomainClashEnabled = (state == true)
+        getgenv().DomainClashAuto = (state == true)   -- [THAY ĐỔI]
         dcRunId = dcRunId + 1
-        if isDomainClashEnabled then
+        if getgenv().DomainClashAuto then             -- [THAY ĐỔI]
             task.spawn(dcMonitor, dcRunId)
         end
     end
 })
+
 
 getgenv().AutoSkill = false
 getgenv().UseZ = getgenv().UseZ or false
@@ -2981,7 +2982,7 @@ local function HoverOnMob()
 
         if domainActive then
 
-            if not domainYSent then
+            if not domainYSent and getgenv().DomainClashAuto then
                 domainYSent = true
                 PressYTwice()
             end
