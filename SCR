@@ -2987,8 +2987,9 @@ local cutActive = cut and cut.Value
                 domainYSent = true
                 PressYTwice()
             end
-
-            if not domainDisableTime and cutActive then
+end
+if cutActive then
+            if not domainDisableTime then
                 domainDisableTime = tick()
             end
                 if not getgenv()._liftDomain and (tick() - domainDisableTime >= DOMAIN_MIN_DISABLE_TIME) then
@@ -2998,9 +2999,8 @@ local cutActive = cut and cut.Value
 
                 end
 
-        elseif not cutActive and getgenv()._liftDomain then
+        elseif getgenv()._liftDomain then
                 getgenv()._liftDomain = false
-task.wait(2)
                 EnableHover(hrp)
                 bp = hrp:FindFirstChild("BodyPosition")
                 domainDisableTime = nil
