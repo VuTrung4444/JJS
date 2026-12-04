@@ -2978,7 +2978,9 @@ local function HoverOnMob()
         local stun  = statuses and statuses:FindFirstChild("Stunned")
 
         local domain = statuses and statuses:FindFirstChild("CastedDomain")
-        local domainActive = domain and domain.Value and healthPercent < 80
+local cut = statuses and statuses:FindFirstChild("InCutscene")
+        local domainActive = domain and domain.Value
+local cutActive = cut and cut.Value
 
         if domainActive then
 
@@ -2987,7 +2989,7 @@ local function HoverOnMob()
                 PressYTwice()
             end
 
-            if not domainDisableTime then
+            if not domainDisableTime and cutActive then
                 domainDisableTime = tick()
             end
                 if not getgenv()._liftDomain and (tick() - domainDisableTime >= DOMAIN_MIN_DISABLE_TIME) then
@@ -2997,7 +2999,7 @@ local function HoverOnMob()
 
                 end
 
-        elseif not domainActive and getgenv()._liftDomain then
+        elseif not cutActive and getgenv()._liftDomain then
                 getgenv()._liftDomain = false
                 EnableHover(hrp)
                 bp = hrp:FindFirstChild("BodyPosition")
