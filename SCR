@@ -469,7 +469,7 @@ getgenv().UseB = getgenv().UseB or false
 getgenv().UseG = getgenv().UseG or false
 getgenv().UseT = getgenv().UseT or false
 getgenv().UseY = getgenv().UseY or false
-getgenv().SkillRange = getgenv().SkillRange or 30
+getgenv().SkillRange = getgenv().SkillRange or 50
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -680,7 +680,7 @@ AutoSkill:AddToggle({
 AutoSkill:AddTextbox({
     Name = "Giới hạn khoảng cách skill",
     Default = tostring(getgenv().SkillRange),
-    Placeholder = "Nhập khoảng cách (mặc định: 30)",
+    Placeholder = "Nhập khoảng cách (mặc định: 50)",
     Callback = function(value)
         local num = tonumber(value)
         if num then getgenv().SkillRange = num end
