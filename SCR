@@ -2721,7 +2721,8 @@ AutoMission:AddToggle({
                 local frame = storylineGui:WaitForChild("Frame")
                 local questFrame = frame:WaitForChild("QuestFrame")
                 local questInfo = questFrame:WaitForChild("QuestInfo")
-                local taskDesc = questInfo:WaitForChild("Task"):WaitForChild("Description")
+		local taskList = questInfo:WaitForChild("TaskList")
+                local taskDesc = taskList:WaitForChild("ActiveQuest"):WaitForChild("Description")
                 local currentTask = taskDesc.Text
 
                 if currentTask ~= lastTaskText then
