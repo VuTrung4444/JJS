@@ -2898,7 +2898,24 @@ AutoMission:AddToggle({
             return best
         end
 
-        local EscapePos = Vector3.new(901, 2397, -1118)
+        -- Giám sát workspace.Objects.Effects.CurseRoomEscape: có QuestMarker thì mới đi tới toạ độ của nó
+        local function GetCurseRoomEscape()
+            local effects = workspace.Objects:FindFirstChild("Effects")
+            local esc = effects and effects:FindFirstChild("CurseRoomEscape")
+            if esc and esc:FindFirstChild("QuestMarker", true) then
+                return esc
+            end
+        end
+
+        local function MoveToCurseRoomEscape()
+            local esc = GetCurseRoomEscape()
+            local pos = esc and GetPos(esc)
+            if pos then
+                MoveAndFace(pos)
+                return true
+            end
+            return false
+        end
 
         -- Tắt hover: gỡ BodyPosition để nhân vật di chuyển bình thường
         local function ReleaseHover()
@@ -2987,6 +3004,35 @@ AutoMission:AddToggle({
         local roachSeenAlive = false   -- đã từng thấy Roach Ball còn máu chưa
         local dhruvArrived = false     -- đã tới GoTo ở task Defeat Dhruv chưa
 
+        -- Trạng thái task Collect the cursed tools
+        local TOOL_DWELL = 2           -- dừng tại mỗi tool (giây)
+        local TOOL_ARRIVE_DIST = 6     -- coi là đã tới tool khi cách <= số này
+        local TOOL_MOVE_TIMEOUT = 8    -- quá thời gian này chưa tới thì bỏ qua tool đó
+        local toolsGoToArrived = false -- đã tới GoTo (và tắt hover) chưa
+        local toolTarget = nil
+        local toolTargetSince = 0
+        local toolArriveAt = nil
+        local toolVisited = setmetatable({}, { __mode = "k" })
+
+        -- Tool pile gần nhất chưa ghé thăm
+        local function GetNextToolPile(piles)
+            local hrp = getHRP()
+            if not piles or not hrp then return nil end
+            local best, bestDist
+            for _, obj in ipairs(piles:GetChildren()) do
+                if not toolVisited[obj] then
+                    local pos = GetPos(obj)
+                    if pos then
+                        local d = (pos - hrp.Position).Magnitude
+                        if not bestDist or d < bestDist then
+                            best, bestDist = obj, d
+                        end
+                    end
+                end
+            end
+            return best
+        end
+
         task.spawn(function()
             while alive() do
                 task.wait(0.01)
@@ -3012,6 +3058,10 @@ AutoMission:AddToggle({
                     roachInnatesDone = false
                     roachSeenAlive = false
                     dhruvArrived = false
+                    toolsGoToArrived = false
+                    toolTarget = nil
+                    toolArriveAt = nil
+                    table.clear(toolVisited)
                     lastTaskText = currentTask
                 end
 
@@ -3037,8 +3087,8 @@ AutoMission:AddToggle({
                         if pillar then
                             MoveAndFace(GetPos(pillar))
                         else
-                            -- Cả 4 pillar đã về 0 máu (hoặc biến mất) -> tới toạ độ chỉ định
-                            MoveToPosition(EscapePos)
+                            -- Cả 4 pillar đã về 0 máu (hoặc biến mất) -> tới CurseRoomEscape (nếu có QuestMarker)
+                            MoveToCurseRoomEscape()
                         end
                     end)
                 end
@@ -3046,7 +3096,7 @@ AutoMission:AddToggle({
                 -- Escape the collapsing room
                 if currentTask == "Escape the collapsing room" then
                     currentPillar = nil
-                    MoveToPosition(EscapePos)
+                    MoveToCurseRoomEscape()
                 end
 
                 -- Collect the cursed tools
@@ -3054,28 +3104,56 @@ AutoMission:AddToggle({
                     pcall(function()
                         local tools = workspace.Objects.Rooms.Tools
 
+                        -- Đã tới GoTo và tắt hover: không điều khiển nhân vật nữa để di chuyển tự do
+                        if toolsGoToArrived then return end
+
                         -- Chỉ giám sát GoTo sau khi tiến độ đạt 12/12
-                        -- Khi GoTo xuất hiện QuestMarker => đi tới toạ độ GoTo
+                        -- Khi GoTo xuất hiện QuestMarker => đi tới toạ độ GoTo, tới nơi thì tắt hover
                         if IsTaskProgressFull() then
                             local goTo = tools:FindFirstChild("GoTo")
                             if goTo and goTo:FindFirstChild("QuestMarker", true) then
-                                local goPos = GetPos(goTo)
-                                if goPos then
-                                    MoveAndFace(goPos)
-                                    return
+                                if HandleGoTo(goTo) == "arrived" then
+                                    toolsGoToArrived = true
                                 end
+                                return
                             end
                         end
 
+                        -- Ghé từng tool pile: chỉ di chuyển tới toạ độ, dừng TOOL_DWELL giây rồi đổi mục tiêu
                         local piles = tools:FindFirstChild("ToolPiles")
-                        local pile = GetNearest(piles)
-                        if pile then
-                            MoveAndFace(GetPos(pile))
-                            for _, d in ipairs(pile:GetDescendants()) do
-                                if d:IsA("ProximityPrompt") then
-                                    fireproximityprompt(d)
-                                end
+                        if not toolTarget or not toolTarget:IsDescendantOf(workspace) or toolVisited[toolTarget] then
+                            toolTarget = GetNextToolPile(piles)
+                            if not toolTarget then
+                                -- Đã ghé hết mà task chưa xong: bắt đầu vòng mới
+                                table.clear(toolVisited)
+                                toolTarget = GetNextToolPile(piles)
                             end
+                            toolArriveAt = nil
+                            toolTargetSince = tick()
+                        end
+                        if not toolTarget then return end
+
+                        local pos = GetPos(toolTarget)
+                        if not pos then
+                            toolVisited[toolTarget] = true
+                            toolTarget = nil
+                            return
+                        end
+
+                        MoveAndFace(pos)
+
+                        local root = getHRP()
+                        local arrived = root and (root.Position - (pos + Vector3.new(0, 2, 0))).Magnitude <= TOOL_ARRIVE_DIST
+                        if arrived then
+                            toolArriveAt = toolArriveAt or tick()
+                            if tick() - toolArriveAt >= TOOL_DWELL then
+                                toolVisited[toolTarget] = true
+                                toolTarget = nil
+                            end
+                        elseif tick() - toolTargetSince > TOOL_MOVE_TIMEOUT then
+                            -- Không tới được: bỏ qua tool này để khỏi bị kẹt
+                            toolVisited[toolTarget] = true
+                            toolTarget = nil
                         end
                     end)
                 end
@@ -3293,6 +3371,7 @@ AutoMission:AddToggle({
         end)
     end
 })
+
 
 
 getgenv().AutoBoss = false
