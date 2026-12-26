@@ -2907,11 +2907,14 @@ AutoMission:AddToggle({
             end
         end
 
+        -- Tiến thêm bao nhiêu đơn vị theo trục X so với toạ độ CurseRoomEscape (đổi dấu để đi ngược chiều)
+        local ESCAPE_EXTRA_X = 200
+
         local function MoveToCurseRoomEscape()
             local esc = GetCurseRoomEscape()
             local pos = esc and GetPos(esc)
             if pos then
-                MoveAndFace(pos)
+                MoveAndFace(pos + Vector3.new(ESCAPE_EXTRA_X, 0, 0))
                 return true
             end
             return false
@@ -3371,7 +3374,6 @@ AutoMission:AddToggle({
         end)
     end
 })
-
 
 
 getgenv().AutoBoss = false
