@@ -2613,7 +2613,6 @@ AutoMission:AddTextbox({
     end
 })
 
-
 AutoMission:AddToggle({
     Name = "Auto Invest",
     Default = false,
@@ -2706,13 +2705,14 @@ AutoMission:AddToggle({
         local MOB_RANGE = 500 -- chỉ di chuyển tới mob trong phạm vi này (task Massacre / Hei)
 
         -- maxDist (tuỳ chọn): bỏ qua đơn vị ở xa hơn khoảng cách này
-        local function GetNearest(container, maxDist)
+        -- excludeName (tuỳ chọn): bỏ qua đơn vị có tên này
+        local function GetNearest(container, maxDist, excludeName)
             local hrp = getHRP()
             if not container or not hrp then return nil end
             local best, bestDist
             for _, obj in ipairs(container:GetChildren()) do
                 local pos = GetPos(obj)
-                if pos then
+                if pos and obj.Name ~= excludeName then
                     local hum = obj:FindFirstChildOfClass("Humanoid")
                     if not hum or hum.Health > 0 then
                         local d = (pos - hrp.Position).Magnitude
@@ -2860,6 +2860,9 @@ AutoMission:AddToggle({
 
         local NewTasks = {
             ["Escape the collapsing room"] = true,
+            ["Exorcise Curses"] = true,
+            ["Destroy Roach Ball"] = true,
+            ["Defeat the Sky Sorcerer"] = true,
             ["Destroy the support pillars"] = true,
             ["Collect the cursed tools"] = true,
             ["Massacre the clan"] = true,
@@ -2867,7 +2870,31 @@ AutoMission:AddToggle({
             ["Defeat the Head of Hei"] = true,
         }
 
+        ------------------------------------------------------------------
+        -- Bấm phím 2 nếu có Innates (chỉ chạy 1 lần khi bật)
+        ------------------------------------------------------------------
+        local function PressInnates()
+            task.spawn(function()
+                pcall(function()
+                    local backpack = player:WaitForChild("Backpack", 5)
+                    if backpack and backpack:FindFirstChild("Innates") then
+                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
+                        task.wait(0.2)
+                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
+                        task.wait(1)
+                    end
+                end)
+            end)
+        end
+
+        PressInnates()
+
+        ------------------------------------------------------------------
+        -- Vòng lặp chính
+        ------------------------------------------------------------------
         local lastTaskText = nil
+        local roachInnatesDone = false -- đã bấm Innates cho task Roach Ball chưa
+        local roachSeenAlive = false   -- đã từng thấy Roach Ball còn máu chưa
 
         task.spawn(function()
             while alive() do
@@ -2891,6 +2918,8 @@ AutoMission:AddToggle({
                     getgenv().AutoCivilian = false
                     currentPillar = nil
                     table.clear(pillarState)
+                    roachInnatesDone = false
+                    roachSeenAlive = false
                     lastTaskText = currentTask
                 end
 
@@ -2978,6 +3007,82 @@ AutoMission:AddToggle({
 
                         if mob then
                             local pos = GetPos(mob)
+                            MoveAndFace(pos, pos)
+                        end
+                    end)
+                end
+
+                -- Exorcise Curses
+                if currentTask == "Exorcise Curses" then
+                    pcall(function()
+                        local mobsFolder = workspace.Objects:FindFirstChild("Mobs")
+
+                        -- Đánh mọi mob khác trước (trừ Conqueror of Wa)
+                        local mob = GetNearest(mobsFolder, nil, "Conqueror of Wa")
+                        if mob then
+                            local pos = GetPos(mob)
+                            MoveAndFace(pos, pos)
+                            return
+                        end
+
+                        -- Chỉ còn Conqueror of Wa
+                        local boss = mobsFolder and mobsFolder:FindFirstChild("Conqueror of Wa")
+                        if not boss then return end
+
+                        -- Giám sát GoTo: có QuestMarker thì đi tới toạ độ GoTo
+                        local curses = workspace.Objects.Rooms:FindFirstChild("Curses")
+                        local goTo = curses and curses:FindFirstChild("GoTo")
+                        if goTo and goTo:FindFirstChild("QuestMarker", true) then
+                            local goPos = GetPos(goTo)
+                            if goPos then
+                                MoveAndFace(goPos)
+                                return
+                            end
+                        end
+
+                        -- Chưa có QuestMarker: đuổi theo Conqueror of Wa
+                        local hum = boss:FindFirstChildOfClass("Humanoid")
+                        local bossPos = GetPos(boss)
+                        if bossPos and (not hum or hum.Health > 0) then
+                            MoveAndFace(bossPos, bossPos)
+                        end
+                    end)
+                end
+
+                -- Destroy Roach Ball
+                if currentTask == "Destroy Roach Ball" then
+                    -- Gọi Innates một lần khi bắt đầu task
+                    if not roachInnatesDone then
+                        roachInnatesDone = true
+                        PressInnates()
+                    end
+
+                    pcall(function()
+                        local destructibles = workspace.Objects:FindFirstChild("Destructibles")
+                        local ball = destructibles and destructibles:FindFirstChild("Roach Ball")
+                        if not ball then return end
+
+                        local hp = GetPillarHP(ball) -- đọc "0 / 2434" -> 0
+                        if hp and hp > 0 then
+                            roachSeenAlive = true
+                        end
+
+                        -- Dừng khi máu về 0 (hoặc thanh máu mất sau khi từng còn máu)
+                        local destroyed = (hp == 0) or (hp == nil and roachSeenAlive)
+                        if not destroyed then
+                            local pos = GetPos(ball)
+                            if pos then MoveAndFace(pos) end
+                        end
+                    end)
+                end
+
+                -- Defeat the Sky Sorcerer
+                if currentTask == "Defeat the Sky Sorcerer" then
+                    pcall(function()
+                        local mobsFolder = workspace.Objects:FindFirstChild("Mobs")
+                        local boss = mobsFolder and mobsFolder:FindFirstChild("Sky Sorcerer")
+                        local pos = GetPos(boss)
+                        if pos then
                             MoveAndFace(pos, pos)
                         end
                     end)
