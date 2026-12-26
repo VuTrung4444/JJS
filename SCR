@@ -2908,7 +2908,7 @@ AutoMission:AddToggle({
         end
 
         -- Tiến thêm bao nhiêu đơn vị theo trục X so với toạ độ CurseRoomEscape (đổi dấu để đi ngược chiều)
-        local ESCAPE_EXTRA_X = 500
+        local ESCAPE_EXTRA_X = 300
 
         local function MoveToCurseRoomEscape()
             local esc = GetCurseRoomEscape()
