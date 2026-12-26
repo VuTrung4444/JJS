@@ -3088,6 +3088,7 @@ AutoMission:AddToggle({
                     pcall(function()
                         local pillar = GetPillarTarget()
                         if pillar then
+						 	PressInnates()
                             MoveAndFace(GetPos(pillar))
                         else
                             -- Cả 4 pillar đã về 0 máu (hoặc biến mất) -> tới CurseRoomEscape (nếu có QuestMarker)
