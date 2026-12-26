@@ -2493,7 +2493,7 @@ Craft:AddToggle({
             task.spawn(function()
                 while autoCraft do
                     task.wait(1)
-                    -- ===== LẤY GIÁ TRỊ =====
+
                     local white = getValue("White Lotus")
                     local sapphire = getValue("Sapphire Lotus")
                     local jade = getValue("Jade Lotus")
@@ -2506,18 +2506,18 @@ Craft:AddToggle({
                     local rageGourd = getValue("Rage Gourd")
                     local didCraft = false
 
-                    -- 🔥 1. ƯU TIÊN CAO
+
                     if sapphire >= 5 and jade < 25 then
                         craft("Jade Lotus")
                         didCraft = true
                     elseif polished >= 5 and golden < 25 then
                         craft("Golden Beckoning Cat")
                         didCraft = true
-                    -- ⬇ 2. LOTUS
+
                     elseif sapphire < 25 and white >= 5 then
                         craft("Sapphire Lotus")
                         didCraft = true
-                    -- ⬇ 3. CAT
+
                     elseif polished < 25 then
                         if wooden >= 5 then
                             craft("Polished Beckoning Cat")
@@ -2634,9 +2634,6 @@ AutoMission:AddToggle({
         getgenv().AutoCollect = false
         getgenv().AutoCivilian = false
 
-        ------------------------------------------------------------------
-        -- Nhân vật / Floating
-        ------------------------------------------------------------------
         local function getHRP()
             local char = player.Character
             return char and char:FindFirstChild("HumanoidRootPart")
@@ -2671,7 +2668,7 @@ AutoMission:AddToggle({
             end
         end
 
-        -- Tắt toggle: dọn dẹp rồi dừng (vòng cũ tự thoát nhờ token)
+
         if not state then
             setFloating(false)
             return
@@ -2679,9 +2676,6 @@ AutoMission:AddToggle({
 
         setFloating(true)
 
-        ------------------------------------------------------------------
-        -- Hàm phụ
-        ------------------------------------------------------------------
         local function GetPos(inst)
             if inst and inst:IsA("PVInstance") then
                 return inst:GetPivot().Position
@@ -2751,6 +2745,24 @@ AutoMission:AddToggle({
             if ok then return text end
         end
 
+        -- Tiến độ task hiện tại từ Text dạng "12/12" -> trả về (hiện tại, tối đa)
+        local function GetTaskProgress()
+            local ok, text = pcall(function()
+                return player.PlayerGui.StorylineDialogue.Frame.QuestFrame
+                    .QuestInfo.TaskList.ActiveQuest.Progress.Quantity.Text
+            end)
+            if not ok or type(text) ~= "string" then return nil end
+            local cur, max = text:match("(%d+)%s*/%s*(%d+)")
+            cur, max = tonumber(cur), tonumber(max)
+            if cur and max then return cur, max end
+        end
+
+        -- Đã đạt đủ tiến độ (12/12) hay chưa
+        local function IsTaskProgressFull()
+            local cur, max = GetTaskProgress()
+            return cur ~= nil and max ~= nil and max > 0 and cur >= max
+        end
+
         local function SkipDialogue()
             pcall(function()
                 ReplicatedStorage.Remotes.Client.StorylineDialogueSkip:FireServer()
@@ -2763,14 +2775,47 @@ AutoMission:AddToggle({
                 return pillar.RootPart.Health.Bar.Amount.Text
             end)
             if not ok or type(text) ~= "string" then return nil end
-            return tonumber(text:match("^%s*(%d+)"))
+            local cur = text:match("^%s*([%d,%.]+)")
+            if not cur then return nil end
+            return tonumber((cur:gsub(",", "")))
         end
 
-        -- Pillar còn sống: tồn tại và máu > 0 (chưa đọc được máu thì vẫn coi là còn)
+        -- Trạng thái từng pillar: đã từng thấy còn máu chưa, đã chết chưa, vị trí gốc
+        -- (bảng weak để không giữ instance đã bị huỷ)
+        local pillarState = setmetatable({}, { __mode = "k" })
+        local DEBRIS_DISTANCE = 20 -- pillar bị văng xa hơn mức này so với vị trí gốc => coi là đã vỡ
+
+        -- Pillar còn sống. Một khi đã bị đánh dấu chết thì không bao giờ được chọn lại.
         local function IsPillarAlive(pillar)
             if not pillar or not pillar:IsDescendantOf(workspace) then return false end
+
+            local st = pillarState[pillar]
+            if not st then
+                st = { seenAlive = false, dead = false, home = GetPos(pillar) }
+                pillarState[pillar] = st
+            end
+            if st.dead then return false end
+
             local hp = GetPillarHP(pillar)
-            return hp == nil or hp > 0
+            if hp == 0 then
+                st.dead = true
+                return false
+            elseif hp and hp > 0 then
+                st.seenAlive = true
+            elseif hp == nil and st.seenAlive then
+                -- Từng có thanh máu nhưng giờ mất => pillar đã bị phá huỷ
+                st.dead = true
+                return false
+            end
+
+            -- Phần xác pillar bị văng ra xa vị trí ban đầu => đã vỡ, không đuổi theo nữa
+            local pos = GetPos(pillar)
+            if pos and st.home and (pos - st.home).Magnitude > DEBRIS_DISTANCE then
+                st.dead = true
+                return false
+            end
+
+            return true
         end
 
         -- Giữ mục tiêu pillar đang chọn cho tới khi máu về 0, rồi mới chuyển mục tiêu khác
@@ -2812,24 +2857,7 @@ AutoMission:AddToggle({
             ["Defeat the Head of Hei"] = true,
         }
 
-        ------------------------------------------------------------------
-        -- Bấm phím 2 nếu có Innates (chỉ chạy 1 lần khi bật)
-        ------------------------------------------------------------------
-        task.spawn(function()
-            pcall(function()
-                local backpack = player:WaitForChild("Backpack", 5)
-                if backpack and backpack:FindFirstChild("Innates") then
-                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
-                    task.wait(0.2)
-                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
-                    task.wait(1)
-                end
-            end)
-        end)
 
-        ------------------------------------------------------------------
-        -- Vòng lặp chính
-        ------------------------------------------------------------------
         local lastTaskText = nil
 
         task.spawn(function()
@@ -2852,6 +2880,8 @@ AutoMission:AddToggle({
                 if currentTask ~= lastTaskText then
                     getgenv().AutoCollect = false
                     getgenv().AutoCivilian = false
+                    currentPillar = nil
+                    table.clear(pillarState)
                     lastTaskText = currentTask
                 end
 
@@ -2892,7 +2922,22 @@ AutoMission:AddToggle({
                 -- Collect the cursed tools
                 if currentTask == "Collect the cursed tools" then
                     pcall(function()
-                        local piles = workspace.Objects.Rooms.Tools:FindFirstChild("ToolPiles")
+                        local tools = workspace.Objects.Rooms.Tools
+
+                        -- Chỉ giám sát GoTo sau khi tiến độ đạt 12/12
+                        -- Khi GoTo xuất hiện QuestMarker => đi tới toạ độ GoTo
+                        if IsTaskProgressFull() then
+                            local goTo = tools:FindFirstChild("GoTo")
+                            if goTo and goTo:FindFirstChild("QuestMarker", true) then
+                                local goPos = GetPos(goTo)
+                                if goPos then
+                                    MoveAndFace(goPos)
+                                    return
+                                end
+                            end
+                        end
+
+                        local piles = tools:FindFirstChild("ToolPiles")
                         local pile = GetNearest(piles)
                         if pile then
                             MoveAndFace(GetPos(pile))
@@ -3022,6 +3067,7 @@ AutoMission:AddToggle({
         end)
     end
 })
+
 
 getgenv().AutoBoss = false
 
@@ -3278,6 +3324,7 @@ AutoMission:AddToggle({
         end)
     end
 })
+
 
 KA:AddToggle({
     Name = "Auto Mob",
