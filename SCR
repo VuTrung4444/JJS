@@ -1524,7 +1524,7 @@ Ect:AddButton({
         local player = game:GetService("Players").LocalPlayer
         local levelValue = player:WaitForChild("ReplicatedData"):WaitForChild("level")
 
-        levelValue.Value = 560
+        levelValue.Value = 620
     end
 })
 
@@ -2613,7 +2613,6 @@ AutoMission:AddTextbox({
     end
 })
 
-
 AutoMission:AddToggle({
     Name = "Auto Invest",
     Default = false,
@@ -2758,7 +2757,54 @@ AutoMission:AddToggle({
             end)
         end
 
+        -- Đọc máu pillar từ Text dạng "0/796" -> trả về 0 (nil nếu chưa đọc được)
+        local function GetPillarHP(pillar)
+            local ok, text = pcall(function()
+                return pillar.RootPart.Health.Bar.Amount.Text
+            end)
+            if not ok or type(text) ~= "string" then return nil end
+            return tonumber(text:match("^%s*(%d+)"))
+        end
+
+        -- Pillar còn sống: tồn tại và máu > 0 (chưa đọc được máu thì vẫn coi là còn)
+        local function IsPillarAlive(pillar)
+            if not pillar or not pillar:IsDescendantOf(workspace) then return false end
+            local hp = GetPillarHP(pillar)
+            return hp == nil or hp > 0
+        end
+
+        -- Giữ mục tiêu pillar đang chọn cho tới khi máu về 0, rồi mới chuyển mục tiêu khác
+        local currentPillar = nil
+        local function GetPillarTarget()
+            if IsPillarAlive(currentPillar) then
+                return currentPillar
+            end
+            currentPillar = nil
+
+            local folder = workspace.Objects:FindFirstChild("Destructibles")
+            local hrp = getHRP()
+            if not folder or not hrp then return nil end
+
+            local best, bestDist
+            for _, pillar in ipairs(folder:GetChildren()) do
+                if IsPillarAlive(pillar) then
+                    local pos = GetPos(pillar)
+                    if pos then
+                        local d = (pos - hrp.Position).Magnitude
+                        if not bestDist or d < bestDist then
+                            best, bestDist = pillar, d
+                        end
+                    end
+                end
+            end
+            currentPillar = best
+            return best
+        end
+
+        local EscapePos = Vector3.new(901, 2397, -1118)
+
         local NewTasks = {
+            ["Escape the collapsing room"] = true,
             ["Destroy the support pillars"] = true,
             ["Collect the cursed tools"] = true,
             ["Massacre the clan"] = true,
@@ -2827,14 +2873,20 @@ AutoMission:AddToggle({
                 -- Destroy the support pillars
                 if currentTask == "Destroy the support pillars" then
                     pcall(function()
-                        local pillar = GetNearest(workspace.Objects:FindFirstChild("Destructibles"))
+                        local pillar = GetPillarTarget()
                         if pillar then
                             MoveAndFace(GetPos(pillar))
                         else
-                            -- Hết trụ -> tới toạ độ chỉ định
-                            MoveToPosition(Vector3.new(901, 2397, -1118))
+                            -- Cả 4 pillar đã về 0 máu (hoặc biến mất) -> tới toạ độ chỉ định
+                            MoveToPosition(EscapePos)
                         end
                     end)
+                end
+
+                -- Escape the collapsing room
+                if currentTask == "Escape the collapsing room" then
+                    currentPillar = nil
+                    MoveToPosition(EscapePos)
                 end
 
                 -- Collect the cursed tools
