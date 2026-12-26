@@ -3231,11 +3231,9 @@ AutoMission:AddToggle({
 
                 -- Destroy Roach Ball
                 if currentTask == "Destroy Roach Ball" then
-                    -- Khi bắt đầu task (một lần): bật lại hover và gọi Innates
                     if not roachInnatesDone then
                         roachInnatesDone = true
                         RestoreHover()
-                        PressInnates()
                     end
 
                     pcall(function()
@@ -3255,7 +3253,10 @@ AutoMission:AddToggle({
                         local destroyed = (hp == 0) or (hp == nil and roachSeenAlive)
                         if not destroyed then
                             local pos = GetPos(ball)
-                            if pos then MoveAndFace(pos) end
+                            if pos then
+							PressInnates()
+							MoveAndFace(pos) 
+							end
                         else
                             ReleaseHover() -- đã phá xong, cho nhân vật di chuyển tự do
                         end
