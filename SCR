@@ -2493,7 +2493,7 @@ Craft:AddToggle({
             task.spawn(function()
                 while autoCraft do
                     task.wait(1)
-
+                    -- ===== LẤY GIÁ TRỊ =====
                     local white = getValue("White Lotus")
                     local sapphire = getValue("Sapphire Lotus")
                     local jade = getValue("Jade Lotus")
@@ -2506,18 +2506,18 @@ Craft:AddToggle({
                     local rageGourd = getValue("Rage Gourd")
                     local didCraft = false
 
-
+                    -- 🔥 1. ƯU TIÊN CAO
                     if sapphire >= 5 and jade < 25 then
                         craft("Jade Lotus")
                         didCraft = true
                     elseif polished >= 5 and golden < 25 then
                         craft("Golden Beckoning Cat")
                         didCraft = true
-
+                    -- ⬇ 2. LOTUS
                     elseif sapphire < 25 and white >= 5 then
                         craft("Sapphire Lotus")
                         didCraft = true
-
+                    -- ⬇ 3. CAT
                     elseif polished < 25 then
                         if wooden >= 5 then
                             craft("Polished Beckoning Cat")
@@ -2613,6 +2613,7 @@ AutoMission:AddTextbox({
     end
 })
 
+
 AutoMission:AddToggle({
     Name = "Auto Invest",
     Default = false,
@@ -2634,6 +2635,9 @@ AutoMission:AddToggle({
         getgenv().AutoCollect = false
         getgenv().AutoCivilian = false
 
+        ------------------------------------------------------------------
+        -- Nhân vật / Floating
+        ------------------------------------------------------------------
         local function getHRP()
             local char = player.Character
             return char and char:FindFirstChild("HumanoidRootPart")
@@ -2668,7 +2672,7 @@ AutoMission:AddToggle({
             end
         end
 
-
+        -- Tắt toggle: dọn dẹp rồi dừng (vòng cũ tự thoát nhờ token)
         if not state then
             setFloating(false)
             return
@@ -2676,6 +2680,9 @@ AutoMission:AddToggle({
 
         setFloating(true)
 
+        ------------------------------------------------------------------
+        -- Hàm phụ
+        ------------------------------------------------------------------
         local function GetPos(inst)
             if inst and inst:IsA("PVInstance") then
                 return inst:GetPivot().Position
@@ -2696,7 +2703,10 @@ AutoMission:AddToggle({
         end
 
         -- Đơn vị gần nhất trong folder (bỏ qua mob đã chết)
-        local function GetNearest(container)
+        local MOB_RANGE = 500 -- chỉ di chuyển tới mob trong phạm vi này (task Massacre / Hei)
+
+        -- maxDist (tuỳ chọn): bỏ qua đơn vị ở xa hơn khoảng cách này
+        local function GetNearest(container, maxDist)
             local hrp = getHRP()
             if not container or not hrp then return nil end
             local best, bestDist
@@ -2706,7 +2716,7 @@ AutoMission:AddToggle({
                     local hum = obj:FindFirstChildOfClass("Humanoid")
                     if not hum or hum.Health > 0 then
                         local d = (pos - hrp.Position).Magnitude
-                        if not bestDist or d < bestDist then
+                        if (not maxDist or d <= maxDist) and (not bestDist or d < bestDist) then
                             best, bestDist = obj, d
                         end
                     end
@@ -2857,7 +2867,6 @@ AutoMission:AddToggle({
             ["Defeat the Head of Hei"] = true,
         }
 
-
         local lastTaskText = nil
 
         task.spawn(function()
@@ -2955,12 +2964,16 @@ AutoMission:AddToggle({
                     or currentTask == "Defeat the Hei Unit"
                     or currentTask == "Defeat the Head of Hei" then
                     pcall(function()
-                        local mob = GetNearest(workspace.Objects:FindFirstChild("Mobs"))
+                        local mob = GetNearest(workspace.Objects:FindFirstChild("Mobs"), MOB_RANGE)
 
-                        -- Task Hei: ưu tiên mob có QuestMarker (mục tiêu chính)
+                        -- Task Hei: ưu tiên mob có QuestMarker (mục tiêu chính), cũng trong phạm vi
                         if currentTask ~= "Massacre the clan" then
                             local markedMob = FindMobWithQuestMarker()
-                            if markedMob then mob = markedMob end
+                            local root = getHRP()
+                            local markedPos = markedMob and GetPos(markedMob)
+                            if markedPos and root and (markedPos - root.Position).Magnitude <= MOB_RANGE then
+                                mob = markedMob
+                            end
                         end
 
                         if mob then
@@ -3324,7 +3337,6 @@ AutoMission:AddToggle({
         end)
     end
 })
-
 
 KA:AddToggle({
     Name = "Auto Mob",
