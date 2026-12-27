@@ -2246,6 +2246,14 @@ MiscSection:AddToggle({
         local player = Players.LocalPlayer
         local workspace = game:GetService("Workspace")
         local VirtualInputManager = game:GetService("VirtualInputManager")
+		
+		local inventory = game:GetService("Players").LocalPlayer.ReplicatedData.inventory
+    	local replicatedStorage = game:GetService("ReplicatedStorage")
+    	local equipRemote = replicatedStorage:WaitForChild("Remotes"):WaitForChild("Server"):WaitForChild("Data"):WaitForChild("EquipItem")
+    
+    local Buff = {
+        "Fortune Gourd"
+    }
 
         task.spawn(function()
             while getgenv().AutoChest do
@@ -2267,6 +2275,13 @@ MiscSection:AddToggle({
                         and prompt:IsA("ProximityPrompt")
                         and prompt.ClickablePrompt
                         and prompt.Enabled then
+						
+    for _, itemName in ipairs(Buff) do
+        if inventory:FindFirstChild(itemName) then
+            local args = {itemName}
+            equipRemote:InvokeServer(unpack(args))
+        end
+    end
 
                         fireproximityprompt(prompt)
                         task.wait(1)
