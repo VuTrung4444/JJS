@@ -2606,7 +2606,7 @@ AutoMission:AddToggle({
                         local humanoid = mob:FindFirstChild("Humanoid")
                         local mobRoot = mob:FindFirstChild("HumanoidRootPart") or mob.PrimaryPart
                         if humanoid and humanoid.Health > 0 and mobRoot then
-                            if getgenv().AutoBoss and humanoid.Health <= getgenv().InstantKillThreshold then
+                            if placeId == BossPlaceID and humanoid.Health <= getgenv().InstantKillThreshold then
                                 humanoid.Health = 0
                                 task.wait(0.1)
                             end
