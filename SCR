@@ -3377,7 +3377,6 @@ AutoMission:AddToggle({
     end
 })
 
-
 getgenv().AutoBoss = false
 
 local Players = game:GetService("Players")
@@ -3388,6 +3387,12 @@ local player = Players.LocalPlayer
 local HoverHeight = 15
 local IframeHeight = 5
 local OffsetY = 15
+
+
+local NoOrbitMobs = {
+    ["Judicial Prodigy"] = true,
+    ["Cursed Blaster"] = true,
+}
 
 local hrp = nil
 local function UpdateHRP(char)
@@ -3429,13 +3434,13 @@ local function MoveToBoss()
         local pivot = bossSpawn:GetPivot()
         if pivot then
             CastSwitch()
-			local backpack = game:GetService("Players").LocalPlayer:WaitForChild("Backpack")
-			if backpack:FindFirstChild("Innates") then
-				local VirtualInputManager = game:GetService("VirtualInputManager")
-				VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
-				task.wait(0.5)
-				VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
-			end
+            local backpack = game:GetService("Players").LocalPlayer:WaitForChild("Backpack")
+            if backpack:FindFirstChild("Innates") then
+                local VirtualInputManager = game:GetService("VirtualInputManager")
+                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
+                task.wait(0.5)
+                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
+            end
 
             local targetPos = pivot.Position + Vector3.new(0, OffsetY, 0)
 
@@ -3495,6 +3500,7 @@ local function HoverOnMob()
     EnableHover(hrp)
 
     local bp = hrp:FindFirstChild("BodyPosition")
+    local noOrbit = NoOrbitMobs[target.Name] == true
 
     local orbitAngle = 0
     local orbitRadius = 5
@@ -3512,39 +3518,36 @@ local function HoverOnMob()
         local combatAgent = humanoid:FindFirstChild("CombatAgent")
         local statuses = combatAgent and combatAgent:FindFirstChild("Statuses")
 
-        local iframes   = statuses and statuses:FindFirstChild("Iframes")
-        local comboing  = statuses and statuses:FindFirstChild("Comboing")
-        local stun  = statuses and statuses:FindFirstChild("Stunned")
+        local iframes  = statuses and statuses:FindFirstChild("Iframes")
+        local comboing = statuses and statuses:FindFirstChild("Comboing")
+        local stun     = statuses and statuses:FindFirstChild("Stunned")
 
         local domain = statuses and statuses:FindFirstChild("CastedDomain")
-local cut = statuses and statuses:FindFirstChild("InCutscene")
+        local cut = statuses and statuses:FindFirstChild("InCutscene")
         local domainActive = domain and domain.Value
-local cutActive = cut and cut.Value
+        local cutActive = cut and cut.Value
 
         if domainActive then
-
             if not domainYSent and getgenv().DomainClashAuto then
                 domainYSent = true
                 PressYTwice()
             end
-end
-if cutActive then
+        end
+
+        if cutActive then
             if not domainDisableTime then
                 domainDisableTime = tick()
             end
-                if not getgenv()._liftDomain and (tick() - domainDisableTime >= DOMAIN_MIN_DISABLE_TIME) then
-                    DisableHover(hrp)
-                    bp = nil
-                    getgenv()._liftDomain = true
-
-                end
-
+            if not getgenv()._liftDomain and (tick() - domainDisableTime >= DOMAIN_MIN_DISABLE_TIME) then
+                DisableHover(hrp)
+                bp = nil
+                getgenv()._liftDomain = true
+            end
         elseif getgenv()._liftDomain then
-                getgenv()._liftDomain = false
-                EnableHover(hrp)
-                bp = hrp:FindFirstChild("BodyPosition")
-                domainDisableTime = nil
-
+            getgenv()._liftDomain = false
+            EnableHover(hrp)
+            bp = hrp:FindFirstChild("BodyPosition")
+            domainDisableTime = nil
         end
 
         if not domainActive then
@@ -3554,7 +3557,6 @@ if cutActive then
         local isStunned = (stun and stun.Value) and true or false
 
         if isStunned then
-
             getgenv()._wasLifted = false
             getgenv()._liftEndTime = nil
         end
@@ -3574,7 +3576,6 @@ if cutActive then
             and getgenv()._liftEndTime
             and tick() < getgenv()._liftEndTime
 
-
         local focusValue = GetLocalPlayerFocus()
         local focusInRange = focusValue and focusValue > 0.9 and focusValue < 1.5
 
@@ -3582,7 +3583,8 @@ if cutActive then
             and getgenv()._blackFlashLandedTime
             and tick() < getgenv()._blackFlashLandedTime + 2
 
-        if (shouldLift or isCoolingDown) and not isPostBlackFlash then
+        -- noOrbit (Judicial Prodigy / A): luôn rơi vào nhánh else => chỉ hover trên mob
+        if not noOrbit and (shouldLift or isCoolingDown) and not isPostBlackFlash then
             orbitAngle = orbitAngle + 3 * 0.01
             orbitRadius = orbitRadius + 0.5
 
@@ -3633,6 +3635,7 @@ AutoMission:AddToggle({
         end)
     end
 })
+
 
 KA:AddToggle({
     Name = "Auto Mob",
