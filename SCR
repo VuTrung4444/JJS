@@ -1526,15 +1526,12 @@ Ect:AddToggle({
                         for _, v in ipairs(LevelValues) do
                             if level.Value == v then
                                 local args = {
-                                    "Clan Head Jujutsu High",
-                                    "Promote"
-                                }
-                                game:GetService("ReplicatedStorage")
-                                    :WaitForChild("Remotes")
-                                    :WaitForChild("Server")
-                                    :WaitForChild("Dialogue")
-                                    :WaitForChild("GetResponse")
-                                    :InvokeServer(unpack(args))
+    [1] = "Clan Head",
+    [2] = "Promote"
+}
+
+game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Server"):WaitForChild("Dialogue"):WaitForChild("GetResponse"):InvokeServer(unpack(args))
+
                                 break
                             end
                         end
